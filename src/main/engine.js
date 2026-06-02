@@ -68,9 +68,28 @@ function isPending(checkins, dateStr, activityId) {
   return !!(day && day[activityId] && day[activityId].status === 'pending');
 }
 
+// 某天是否被家长豁免（请假）
+function isExempt(data, dateStr) {
+  return !!(data.exemptions && data.exemptions[dateStr]);
+}
+
+// prev 与 cur 之间（不含两端）的日子是否"全部是豁免日"——用于把连续桥接过去
+function gapAllExempt(prev, cur, exemptions) {
+  if (!exemptions) return false;
+  let g = addDays(prev, 1);
+  let guard = 0;
+  while (g < cur && guard < 1000) {
+    if (!exemptions[g]) return false;
+    g = addDays(g, 1);
+    guard += 1;
+  }
+  return true;
+}
+
 // —— 统计 ——
 function computeStats(data) {
   const { activities, checkins } = data;
+  const exemptions = data.exemptions || {};
 
   // 所有已完成打卡的记录
   let totalCheckins = 0;
@@ -106,7 +125,8 @@ function computeStats(data) {
   let prev = null;
   let comebackSegments = 0;
   for (const d of doneDates) {
-    if (prev && addDays(prev, 1) === d) {
+    // 相邻，或中间隔的全是豁免日 -> 视为连续（豁免日本身不计入天数）
+    if (prev && (addDays(prev, 1) === d || gapAllExempt(prev, d, exemptions))) {
       cur += 1;
     } else {
       if (cur >= 3) comebackSegments += 1; // 上一段达到 3 天
@@ -118,15 +138,18 @@ function computeStats(data) {
   if (cur >= 3) comebackSegments += 1;
   const comebacks = Math.max(0, comebackSegments - 1); // 第一段不算"回归"
 
-  // 当前连续（用于"临近成就"提示）
+  // 当前连续（用于"临近成就"提示）；豁免日不打断、也不计入
   let currentStreak = 0;
   {
     let d = todayStr();
-    // 今天没打卡则从昨天算起
-    if (!doneDatesSet.has(d)) d = addDays(d, -1);
-    while (doneDatesSet.has(d)) {
-      currentStreak += 1;
-      d = addDays(d, -1);
+    // 今天没打卡（且非豁免）则从昨天算起
+    if (!doneDatesSet.has(d) && !exemptions[d]) d = addDays(d, -1);
+    let guard = 0;
+    while (guard < 4000) {
+      if (doneDatesSet.has(d)) { currentStreak += 1; d = addDays(d, -1); }
+      else if (exemptions[d]) { d = addDays(d, -1); } // 桥接，不计数
+      else break;
+      guard += 1;
     }
   }
 
@@ -139,6 +162,7 @@ function computeStats(data) {
     let d = start;
     const end = todayStr();
     while (d <= end) {
+      if (exemptions[d]) { d = addDays(d, 1); continue; } // 豁免日跳过，不算完美也不打断完美连续
       const due = dueActivities(activities, d);
       if (due.length > 0) {
         const allDone = due.every((a) => isDone(checkins, d, a.id));
@@ -231,10 +255,11 @@ function activityStats(data, activityId, days = 30) {
   const act = data.activities.find((a) => a.id === activityId);
   if (!act) return null;
   const today = todayStr();
+  const exemptions = data.exemptions || {};
 
   let total = 0;
   for (const day of Object.values(data.checkins)) {
-    if (day[activityId] && day[activityId].done) total += 1;
+    if (isConfirmedRec(day[activityId])) total += 1;
   }
 
   const series = [];
@@ -242,6 +267,7 @@ function activityStats(data, activityId, days = 30) {
   let doneDays = 0;
   for (let i = days - 1; i >= 0; i--) {
     const d = addDays(today, -i);
+    if (exemptions[d]) { series.push({ date: d, due: false, done: false, status: 'exempt' }); continue; }
     const due = isDue(act, d);
     const done = isDone(data.checkins, d, activityId);
     if (due) {
@@ -254,12 +280,13 @@ function activityStats(data, activityId, days = 30) {
     series.push({ date: d, due, done, status });
   }
 
-  // 当前连续（只看"应做日"，今天还没做不算中断）
+  // 当前连续（只看"应做日"，今天还没做不算中断；豁免日桥接不打断）
   let currentStreak = 0;
   let d = today;
   if (isDue(act, d) && !isDone(data.checkins, d, activityId)) d = addDays(d, -1);
-  for (let guard = 0; guard < 2000; guard++) {
+  for (let guard = 0; guard < 4000; guard++) {
     if (act.createdDate && d < act.createdDate) break;
+    if (exemptions[d]) { d = addDays(d, -1); continue; }
     if (isDue(act, d)) {
       if (isDone(data.checkins, d, activityId)) currentStreak += 1;
       else break;

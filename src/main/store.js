@@ -43,6 +43,7 @@ function newChild(payload = {}) {
     activities: [],
     checkins: {},
     achievements: { unlocked: {}, points: 0 },
+    exemptions: {}, // { 'YYYY-MM-DD': { reason } } 家长豁免（请假）的日子
     createdAt: new Date().toISOString(),
   };
 }
@@ -88,6 +89,7 @@ function migrate(d) {
     if (!Array.isArray(c.activities)) c.activities = [];
     if (!c.checkins) c.checkins = {};
     if (!c.achievements) c.achievements = { unlocked: {}, points: 0 };
+    if (!c.exemptions) c.exemptions = {};
     if (!c.theme) c.theme = c.gender || 'boy';
     migrateCheckins(c.checkins);
   }

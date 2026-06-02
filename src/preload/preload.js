@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('api', {
   confirmAll: () => ipcRenderer.invoke('confirm:all'),
 
   getCalendar: (year, month) => ipcRenderer.invoke('calendar:get', year, month),
+  addExemption: (from, to, reason) => ipcRenderer.invoke('exemption:add', from, to, reason),
+  removeExemption: (date) => ipcRenderer.invoke('exemption:remove', date),
   activityStats: (id, days) => ipcRenderer.invoke('activity:stats', id, days),
   exportReport: () => ipcRenderer.invoke('report:export'),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),

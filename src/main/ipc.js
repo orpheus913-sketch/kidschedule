@@ -114,8 +114,11 @@ function buildSnapshot() {
   const { result } = applyEvaluation();
   const today = engine.todayStr();
   const age = ageFromBirthdate(child.birthdate);
+  const exemptions = child.exemptions || {};
+  const todayExempt = !!exemptions[today];
 
-  const dueTasks = engine.dueActivities(child.activities, today).map((a) => {
+  // 今天若被豁免（请假），不展示待打卡任务
+  const dueTasks = todayExempt ? [] : engine.dueActivities(child.activities, today).map((a) => {
     const rec = (child.checkins[today] || {})[a.id] || {};
     return {
       ...a,
@@ -126,6 +129,10 @@ function buildSnapshot() {
     };
   });
   const allDone = dueTasks.length > 0 && dueTasks.every((t) => t.done);
+
+  const exemptionList = Object.entries(exemptions)
+    .map(([date, v]) => ({ date, reason: (v && v.reason) || '' }))
+    .sort((x, y) => y.date.localeCompare(x.date));
 
   // 待确认队列（含历史未确认）
   const pending = [];
@@ -156,8 +163,11 @@ function buildSnapshot() {
       dateStr: today,
       dueTasks,
       allDone,
+      exempt: todayExempt,
+      exemptReason: todayExempt ? (exemptions[today].reason || '') : '',
       tomorrowPlan: scheduler.buildTomorrowPlan(),
     },
+    exemptions: exemptionList,
     points: result.points,
     cultivation: cultivation.levelForPoints(result.points),
     realms: cultivation.realmSummary(result.points),
@@ -395,10 +405,32 @@ function register({ send, onSettingsChange }) {
     return { ok: true, count, points: snapshot.points, snapshot, ...celebration(prevPoints, snapshot, newly) };
   });
 
+  // 家长豁免（请假）：标记 from~to（to 可空=单天）为豁免日
+  ipcMain.handle('exemption:add', (_e, from, to, reason) => {
+    if (!from) return { ok: false };
+    const end = to && to >= from ? to : from;
+    updateChild((c) => {
+      let d = from; let guard = 0;
+      while (d <= end && guard < 400) {
+        c.exemptions[d] = { reason: String(reason || '').trim() };
+        d = engine.addDays(d, 1); guard += 1;
+      }
+    });
+    applyEvaluation();
+    return { ok: true, snapshot: buildSnapshot() };
+  });
+
+  ipcMain.handle('exemption:remove', (_e, date) => {
+    updateChild((c) => { if (c.exemptions) delete c.exemptions[date]; });
+    applyEvaluation();
+    return { ok: true, snapshot: buildSnapshot() };
+  });
+
   ipcMain.handle('calendar:get', (_e, year, month) => {
     const child = store.getActiveChild();
     const acts = child ? child.activities : [];
     const checkins = child ? child.checkins : {};
+    const exemptions = (child && child.exemptions) || {};
     const first = new Date(year, month - 1, 1);
     const firstWeekday = first.getDay();
     const daysInMonth = new Date(year, month, 0).getDate();
@@ -411,7 +443,9 @@ function register({ send, onSettingsChange }) {
       const pendingCount = due.filter((a) => engine.isPending(checkins, ds, a.id)).length;
       const info = dayInfo(ds);
       let status = 'none';
-      if (due.length > 0) {
+      if (exemptions[ds]) {
+        status = 'exempt';
+      } else if (due.length > 0) {
         if (doneCount === due.length) status = 'perfect';
         else if (doneCount > 0) status = 'partial';
         else if (pendingCount > 0) status = 'pending';
@@ -420,6 +454,7 @@ function register({ send, onSettingsChange }) {
       }
       days.push({
         date: ds, day: d, dueCount: due.length, doneCount, pendingCount, status,
+        exempt: !!exemptions[ds], exemptReason: exemptions[ds] ? (exemptions[ds].reason || '') : '',
         isToday: ds === engine.todayStr(),
         holidayName: info.holidayName, isRestDay: info.isRestDay, isMakeupWorkday: info.isMakeupWorkday,
       });

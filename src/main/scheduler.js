@@ -50,6 +50,7 @@ function reconcile() {
       const earliestCreated = child.activities.map((a) => a.createdDate).filter(Boolean).sort()[0];
       let d = dates[0] || earliestCreated || today;
       while (d < today) {
+        if (child.exemptions && child.exemptions[d]) { d = engine.addDays(d, 1); continue; } // 豁免日不锁为未完成
         const due = engine.dueActivities(child.activities, d);
         if (due.length) {
           child.checkins[d] = child.checkins[d] || {};

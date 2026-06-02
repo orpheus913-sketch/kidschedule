@@ -151,7 +151,10 @@ function renderToday(c) {
   const greet = hour < 11 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
 
   let body;
-  if (tasks.length === 0) {
+  if (s.today.exempt) {
+    body = `<div class="banner exempt">🛡️ 今天请假休息${s.today.exemptReason ? '（' + esc(s.today.exemptReason) + '）' : ''}。
+      好好养精蓄锐，今天不打卡也<b>不会打断你的连续</b>哦！🌿</div>`;
+  } else if (tasks.length === 0) {
     body = `<div class="empty">今天没有安排的任务，去玩耍放松一下吧！🎈<br/>
       <span class="muted">（家长可以在「家长后台」添加每天的项目）</span></div>`;
   } else {
@@ -313,10 +316,11 @@ async function renderCalendar(c) {
   for (let i = 0; i < cal.firstWeekday; i++) cells.push('<div class="cal-cell empty"></div>');
   for (const d of cal.days) {
     const marks = {
-      perfect: '⭐', partial: '🔸', pending: '⏳', missed: '·', todo: '○', none: '',
+      perfect: '⭐', partial: '🔸', pending: '⏳', missed: '·', todo: '○', exempt: '🛡️', none: '',
     };
-    const sub = d.holidayName ? `<span class="cal-holiday">${esc(d.holidayName)}</span>`
-      : (d.isMakeupWorkday ? `<span class="cal-makeup">班</span>` : '');
+    const sub = d.exempt ? `<span class="cal-exempt">请假</span>`
+      : (d.holidayName ? `<span class="cal-holiday">${esc(d.holidayName)}</span>`
+      : (d.isMakeupWorkday ? `<span class="cal-makeup">班</span>` : ''));
     cells.push(`
       <div class="cal-cell ${d.status} ${d.isToday ? 'today' : ''} ${d.isRestDay ? 'rest' : ''}">
         <span class="cal-day">${d.day}</span>
@@ -335,7 +339,7 @@ async function renderCalendar(c) {
     <div class="cal-grid">${cells.join('')}</div>
     ${cal.holidayDataAvailable ? '' :
       `<div class="banner tip">📅 ${year} 年的法定节假日数据尚未更新，周末仍会正常标注，但暂不显示具体节假日与调休安排。</div>`}
-    <div class="cal-legend muted">⭐ 完美 &nbsp; 🔸 部分完成 &nbsp; ○ 待完成 &nbsp; · 未完成（已锁定）</div>
+    <div class="cal-legend muted">⭐ 完美 &nbsp; 🔸 部分完成 &nbsp; ○ 待完成 &nbsp; · 未完成（已锁定）&nbsp; 🛡️ 请假</div>
   `;
   $('#cal-prev').onclick = () => { shiftMonth(-1); };
   $('#cal-next').onclick = () => { shiftMonth(1); };
@@ -497,6 +501,16 @@ function openChildSwitch() {
   });
 }
 
+function exemptRow(e) {
+  return `
+    <div class="act-row">
+      <span class="ar-emoji">🛡️</span>
+      <span class="ar-name">${esc(dateLabel(e.date))}</span>
+      <span class="ar-meta muted">${e.reason ? esc(e.reason) : '请假'}</span>
+      <span class="ar-actions"><button class="ghost small del-exempt" data-date="${e.date}">取消请假</button></span>
+    </div>`;
+}
+
 function childRow(c) {
   const isCur = c.id === state.snapshot.activeChildId;
   return `
@@ -596,6 +610,21 @@ function renderParent(c) {
     </div>
 
     <div class="panel">
+      <div class="panel-title">🛡️ 请假 / 豁免 <span class="muted">请假日不打断连续，也不计为未完成</span></div>
+      <div class="exempt-form">
+        <label>开始<input type="date" id="ex-from" /></label>
+        <label>结束（可空）<input type="date" id="ex-to" /></label>
+        <label>原因（可空）<input type="text" id="ex-reason" maxlength="20" placeholder="如：生病" /></label>
+        <button class="primary small" id="ex-add">标记请假</button>
+      </div>
+      <div id="exempt-list">${
+        s.exemptions && s.exemptions.length
+          ? s.exemptions.map(exemptRow).join('')
+          : '<div class="muted" style="padding:10px 0;">还没有请假记录。孩子生病或外出时，在这里标记请假即可保护连续。</div>'
+      }</div>
+    </div>
+
+    <div class="panel">
       <div class="panel-title">整体进展 <button class="primary small" id="export-report">📄 导出成长报告(PDF)</button></div>
       <div class="stat-grid">
         <div class="stat-card"><div class="se">☯</div><div class="sv" style="color:${s.cultivation.color}">${esc(s.cultivation.fullName)}</div><div class="sl muted">当前境界 · 修为 ${s.points}</div></div>
@@ -642,6 +671,20 @@ function renderParent(c) {
     state.snapshot = await api.selectChild(b.dataset.id); applyTheme(); renderView();
   });
   $$('#child-list .del-child').forEach((b) => b.onclick = () => delChild(b.dataset.id));
+
+  // 请假 / 豁免
+  $('#ex-add').onclick = async () => {
+    const from = $('#ex-from').value;
+    if (!from) { toast('请先选开始日期', '😊'); return; }
+    const to = $('#ex-to').value || null;
+    if (to && to < from) { toast('结束日期不能早于开始', '😊'); return; }
+    const res = await api.addExemption(from, to, $('#ex-reason').value.trim());
+    if (res.ok) { state.snapshot = res.snapshot; renderView(); toast('已标记请假 🛡️', '✅'); }
+  };
+  $$('#exempt-list .del-exempt').forEach((b) => b.onclick = async () => {
+    const res = await api.removeExemption(b.dataset.date);
+    if (res.ok) { state.snapshot = res.snapshot; renderView(); }
+  });
 
   $('#back-child').onclick = () => {
     state.view = 'today';

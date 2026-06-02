@@ -149,6 +149,7 @@ button { font-family: inherit; cursor: pointer; border: none; font-size: 14px; }
 .banner { border-radius: 14px; padding: 12px 16px; margin-bottom: 16px; font-weight: 600; }
 .banner.success { background: #e3fbf0; color: #1f9d6b; }
 .banner.tip { background: #fff6e0; color: #b8860b; }
+.banner.exempt { background: #e9f0ff; color: #4a6bd6; }
 
 .task-list { display: grid; gap: 12px; }
 .task-card {
@@ -191,6 +192,8 @@ button { font-family: inherit; cursor: pointer; border: none; font-size: 14px; }
 .cal-cell.partial { background: #fff6e0; }
 .cal-cell.missed { background: #f6f5fa; }
 .cal-cell.pending { background: #fff8e6; }
+.cal-cell.exempt { background: #e9f0ff; }
+.cal-exempt { position: absolute; bottom: 6px; left: 8px; font-size: 10px; color: #4a6bd6; font-weight: 700; }
 .cal-day { font-weight: 800; }
 .cal-mark { font-size: 18px; }
 .cal-count { position: absolute; bottom: 6px; right: 8px; font-size: 11px; color: var(--muted); font-weight: 700; }
@@ -243,6 +246,13 @@ button { font-family: inherit; cursor: pointer; border: none; font-size: 14px; }
 .cr-name { font-weight: 700; }
 .cr-meta { flex: 1; }
 .cr-actions { display: flex; gap: 6px; }
+
+/* 请假 / 豁免表单 */
+.exempt-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 6px; }
+.exempt-form label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); font-weight: 600; gap: 4px; }
+.exempt-form input { padding: 8px 10px; border: 2px solid #eee; border-radius: 10px; font-size: 14px; font-family: inherit; }
+.exempt-form input:focus { outline: none; border-color: var(--primary); }
+.exempt-form #ex-add { align-self: center; margin-top: 14px; }
 
 .act-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0eef7; }
 .act-row:last-child { border-bottom: none; }
