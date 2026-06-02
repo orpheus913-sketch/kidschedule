@@ -7,3 +7,9 @@ build/
 *.log
 coverage/
 .vscode/
+
+# generated app icon
+assets/build/
+
+# Claude local settings & worktrees
+.claude/
