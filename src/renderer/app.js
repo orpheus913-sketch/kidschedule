@@ -218,7 +218,7 @@ function taskCard(t) {
 
 function cultivationBar(cv, points) {
   const tip = cv.isMax
-    ? '已臻大道之巅 · 时间道祖'
+    ? `已臻大道之巅 · ${esc(cv.fullName)}`
     : `再得 <b>${cv.toNext}</b> 修为，突破到「${esc(cv.next.fullName)}」`;
   return `
     <div class="cultivation" style="--cv:${cv.color}">
@@ -420,7 +420,7 @@ function renderProgress(c) {
           <div class="cv-card-realm">☯ ${esc(cv.fullName)}</div>
           <div class="muted">修为 ${state.snapshot.points} · 第 ${cv.index + 1}/${cv.totalLevels} 级</div>
         </div>
-        ${cv.isMax ? '<div class="cv-max">时间道祖巅峰</div>'
+        ${cv.isMax ? `<div class="cv-max">${esc(cv.fullName)}巅峰</div>`
           : `<div class="cv-next muted">距「${esc(cv.next.fullName)}」<br/><b>${cv.toNext}</b> 修为</div>`}
       </div>
       <div class="cv-bar big"><i style="width:${cv.progressPct}%"></i></div>

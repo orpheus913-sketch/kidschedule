@@ -39,8 +39,15 @@ for (const r of REALMS) {
   });
 }
 
+// 道祖称号按性别区分：男生「时间道祖」，女生「轮回道祖」
+const DAOZU_TITLE = { boy: '时间道祖', girl: '轮回道祖' };
+function realmName(key, fallback, gender) {
+  if (key === 'daozu') return DAOZU_TITLE[gender === 'girl' ? 'girl' : 'boy'];
+  return fallback;
+}
+
 // 根据累计修为，返回当前境界及到下一境界的进度
-function levelForPoints(points) {
+function levelForPoints(points, gender) {
   let idx = 0;
   for (let i = 0; i < LEVELS.length; i++) {
     if (points >= LEVELS[i].threshold) idx = i;
@@ -53,15 +60,18 @@ function levelForPoints(points) {
   const span = Math.max(1, nextThreshold - prevThreshold);
   const toNext = next ? Math.max(0, nextThreshold - points) : 0;
   const progressPct = next ? Math.min(100, Math.round(((points - prevThreshold) / span) * 100)) : 100;
+  const rName = realmName(level.realmKey, level.realmName, gender);
+  const next2 = next ? { ...next, fullName: realmName(next.realmKey, next.fullName, gender) } : null;
   return {
     index: idx,
     realmKey: level.realmKey,
-    realmName: level.realmName,
+    realmName: rName,
     subName: level.subName,
-    fullName: level.fullName,
+    // 道祖只有单一小境界，fullName 即称号本身；其余境界 fullName 不含道祖故不变
+    fullName: level.realmKey === 'daozu' ? rName : level.fullName,
     color: level.color,
     threshold: level.threshold,
-    next,
+    next: next2,
     prevThreshold,
     nextThreshold,
     toNext,
@@ -72,10 +82,10 @@ function levelForPoints(points) {
 }
 
 // 13 个大境界的概览（用于"境界阶梯"展示）
-function realmSummary(points) {
-  const cur = levelForPoints(points);
+function realmSummary(points, gender) {
+  const cur = levelForPoints(points, gender);
   return REALMS.map((r) => ({
-    name: r.name,
+    name: realmName(r.key, r.name, gender),
     color: r.color,
     enter: r.enter,
     reached: points >= r.enter,
@@ -83,4 +93,4 @@ function realmSummary(points) {
   }));
 }
 
-module.exports = { REALMS, LEVELS, levelForPoints, realmSummary };
+module.exports = { REALMS, LEVELS, levelForPoints, realmSummary, DAOZU_TITLE };

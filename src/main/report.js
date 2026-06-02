@@ -28,7 +28,7 @@ function buildReportHTML(child, snapshot, days = 30) {
 
   const perActivity = child.activities.map((a) => engine.activityStats(child, a.id, days));
 
-  const lvl = cultivation.levelForPoints(snapshot.points);
+  const lvl = cultivation.levelForPoints(snapshot.points, child.gender);
   const statCards = [
     ['当前境界', lvl.fullName],
     ['累计修为', snapshot.points],

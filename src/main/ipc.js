@@ -77,11 +77,16 @@ function celebration(prevPoints, snapshot, newly) {
   return out;
 }
 
+function tierLabelFor(tierKey, gender) {
+  if (tierKey === 'daozu') return cultivation.DAOZU_TITLE[gender === 'girl' ? 'girl' : 'boy'];
+  return (TIERS[tierKey] || {}).label || tierKey;
+}
+
 function decorateAchievements(child, result) {
   const unlocked = child.achievements.unlocked;
   return result.achievements.map((a) => ({
     id: a.id, name: a.name, medal: a.medal, tier: a.tier,
-    tierLabel: (TIERS[a.tier] || {}).label || a.tier,
+    tierLabel: tierLabelFor(a.tier, child.gender),
     tierColor: (TIERS[a.tier] || {}).color || '#999',
     category: a.category, points: a.points, desc: a.desc,
     requirement: requirementText(a.goal),
@@ -93,7 +98,7 @@ function decorateAchievements(child, result) {
 function childrenSummary(data) {
   return data.children.map((c) => {
     const pts = (c.achievements && c.achievements.points) || 0;
-    const lvl = cultivation.levelForPoints(pts);
+    const lvl = cultivation.levelForPoints(pts, c.gender);
     return { id: c.id, name: c.name, gender: c.gender, theme: c.theme, points: pts, realmName: lvl.fullName };
   });
 }
@@ -169,8 +174,8 @@ function buildSnapshot() {
     },
     exemptions: exemptionList,
     points: result.points,
-    cultivation: cultivation.levelForPoints(result.points),
-    realms: cultivation.realmSummary(result.points),
+    cultivation: cultivation.levelForPoints(result.points, child.gender),
+    realms: cultivation.realmSummary(result.points, child.gender),
     stats: result.stats,
     activities: child.activities,
     pending,
@@ -181,7 +186,7 @@ function buildSnapshot() {
       recent: unlockedList.slice(0, 6),
       near: engine.nearAchievements(child, result),
       all: achievements,
-      tiers: Object.keys(TIERS).map((k) => ({ key: k, label: TIERS[k].label, color: TIERS[k].color })),
+      tiers: Object.keys(TIERS).map((k) => ({ key: k, label: tierLabelFor(k, child.gender), color: TIERS[k].color })),
     },
   };
 }
