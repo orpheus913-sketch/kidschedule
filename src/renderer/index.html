@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>凡人修仙</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-boy">
+  <!-- 引导页：首次创建孩子档案 -->
+  <section id="onboarding" class="screen hidden">
+    <div class="onboard-card">
+      <div class="onboard-emoji">🌟</div>
+      <h1>欢迎来到凡人修仙</h1>
+      <p class="sub">一起把每天的小目标，变成长大的大力量！</p>
+      <label>小朋友的名字
+        <input id="ob-name" type="text" maxlength="12" placeholder="比如：乐乐" />
+      </label>
+      <label>我是
+        <div class="gender-pick">
+          <button type="button" class="gender-btn selected" data-gender="boy">👦 小男生</button>
+          <button type="button" class="gender-btn" data-gender="girl">👧 小女生</button>
+        </div>
+      </label>
+      <label>生日
+        <input id="ob-birth" type="date" />
+      </label>
+      <label>家长 PIN（进入家长后台用，4 位数字）
+        <input id="ob-pin" type="password" inputmode="numeric" maxlength="6" placeholder="例如 1234" />
+      </label>
+      <button id="ob-submit" class="primary big">开始我的成长之旅 🚀</button>
+    </div>
+  </section>
+
+  <!-- 主界面 -->
+  <section id="app" class="screen hidden">
+    <header class="topbar">
+      <div class="brand"><span class="logo">☯</span> 凡人修仙</div>
+      <nav class="tabs" id="child-tabs">
+        <button class="tab active" data-view="today">今天</button>
+        <button class="tab" data-view="calendar">日历</button>
+        <button class="tab" data-view="achievements">成就墙</button>
+        <button class="tab" data-view="progress">我的修炼</button>
+      </nav>
+      <div class="top-right">
+        <button class="ghost" id="child-switch"></button>
+        <span class="points-badge" id="points-badge">⭐ 0</span>
+        <button class="ghost" id="parent-entry">家长后台</button>
+      </div>
+    </header>
+
+    <main id="content"></main>
+  </section>
+
+  <!-- 弹层：鼓励/成就 -->
+  <div id="toast-layer"></div>
+  <div id="modal-layer" class="hidden"></div>
+
+  <script type="module" src="sound.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

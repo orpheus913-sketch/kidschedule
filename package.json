@@ -1,13 +1,52 @@
 {
-  "name": "hello-vibe",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "kid-habits",
+  "productName": "凡人修仙",
+  "version": "0.1.0",
+  "description": "帮助孩子建立学习、生活、玩耍规律的日历打卡应用",
+  "main": "src/main/main.js",
+  "type": "commonjs",
+  "author": "hello-vibe",
+  "license": "MIT",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "electron .",
+    "icon": "bash scripts/make-icon.sh",
+    "dist": "npm run icon && electron-builder --mac --universal",
+    "dist:arm": "npm run icon && electron-builder --mac --arm64",
+    "dist:x64": "npm run icon && electron-builder --mac --x64"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.hellovibe.kidhabits",
+    "productName": "凡人修仙",
+    "directories": {
+      "buildResources": "assets/build",
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.education",
+      "icon": "assets/build/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": "universal"
+        }
+      ],
+      "hardenedRuntime": false,
+      "identity": null
+    },
+    "dmg": {
+      "title": "凡人修仙 安装",
+      "contents": [
+        { "x": 140, "y": 200, "type": "file" },
+        { "x": 400, "y": 200, "type": "link", "path": "/Applications" }
+      ]
+    }
+  }
 }
